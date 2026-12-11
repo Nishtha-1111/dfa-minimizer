@@ -5,7 +5,7 @@
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg?logo=react&logoColor=black)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-5-646CFF.svg?logo=vite&logoColor=white)](https://vitejs.dev)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC.svg?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![Vercel](https://img.shields.io/badge/Frontend-Vercel-black.svg?logo=vercel&logoColor=white)](https://dfa-minimizer-whzn-k4864nvjn-nishtha-1111s-projects.vercel.app/)
+[![Vercel](https://img.shields.io/badge/Frontend-Vercel-black.svg?logo=vercel&logoColor=white)](https://dfa-minimizer-k59nkh1l0-nishtha-1111s-projects.vercel.app/)
 [![Render](https://img.shields.io/badge/Backend-Render-46E3B7.svg?logo=render&logoColor=black)](https://dfa-minimizer-6jui.onrender.com/docs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -29,7 +29,7 @@ The application is built as a production-grade full-stack architecture:
 
 ## 2. Live Demo
 
-- **Frontend (Production Web Application)**: [https://dfa-minimizer-whzn-k4864nvjn-nishtha-1111s-projects.vercel.app](https://dfa-minimizer-whzn-k4864nvjn-nishtha-1111s-projects.vercel.app/) *(Hosted on Vercel)*
+- **Frontend (Production Web Application)**: [https://dfa-minimizer-k59nkh1l0-nishtha-1111s-projects.vercel.app](https://dfa-minimizer-k59nkh1l0-nishtha-1111s-projects.vercel.app/) *(Hosted on Vercel)*
 - **Backend REST API & Swagger Docs**: [https://dfa-minimizer-6jui.onrender.com/docs](https://dfa-minimizer-6jui.onrender.com/docs) *(Hosted on Render)*
 
 ---
