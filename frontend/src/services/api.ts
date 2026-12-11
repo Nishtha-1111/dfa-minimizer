@@ -1,8 +1,16 @@
 import { DFADefinition, AlgorithmType, MinimizeResponse, ValidationResponse, SimulateResponse } from '../types/dfa';
 
-const RAW_API = (import.meta.env.VITE_API_BASE_URL || '/api').trim();
-const API_BASE = RAW_API.endsWith('/api') 
-  ? RAW_API.replace(/\/+$/, '') 
+const DEFAULT_PROD_API = 'https://dfa-minimizer-6jui.onrender.com/api';
+const ENV_API = (import.meta.env.VITE_API_BASE_URL || '').trim();
+const isVercelHost =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app');
+
+const RAW_API =
+  isVercelHost && (!ENV_API || ENV_API === '/api')
+    ? DEFAULT_PROD_API
+    : ENV_API || '/api';
+const API_BASE = RAW_API.endsWith('/api')
+  ? RAW_API.replace(/\/+$/, '')
   : `${RAW_API.replace(/\/+$/, '')}/api`;
 
 export async function validateDfa(dfa: DFADefinition): Promise<ValidationResponse> {
