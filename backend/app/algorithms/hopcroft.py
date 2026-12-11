@@ -1,6 +1,6 @@
 from typing import List, Dict, Set, Tuple
 from ..models import DFAModel, TraceStep, TraceStepHighlights
-from .unreachable import format_block, remove_unreachable_states
+from .unreachable import format_block, remove_unreachable_states, escape_latex_symbol
 
 
 def run_hopcroft(dfa_input: DFAModel) -> Tuple[List[TraceStep], DFAModel, Dict[str, str], List[str], DFAModel]:
@@ -70,6 +70,7 @@ def run_hopcroft(dfa_input: DFAModel) -> Tuple[List[TraceStep], DFAModel, Dict[s
         fb_A = format_block(A_sorted)
 
         for c in alphabet:
+            c_tex = escape_latex_symbol(c)
             # Predecessors of A on symbol c
             X_set: Set[str] = set()
             for tgt in A:
@@ -117,7 +118,7 @@ def run_hopcroft(dfa_input: DFAModel) -> Tuple[List[TraceStep], DFAModel, Dict[s
                                 f"Using splitter {fb_A} on input '{c}': states {fb_Y1} move into {fb_A}, "
                                 f"while states {fb_Y2} do not. Group {fb_Y} splits into {fb_Y1} and {fb_Y2}."
                             ),
-                            notation=rf"X = \delta^{{-1}}({fb_A}, '{c}') = \{{{x_str}\}} \implies {fb_Y} \to {fb_Y1}, {fb_Y2}",
+                            notation=rf"X = \delta^{{-1}}({fb_A}, '{c_tex}') = \{{{x_str}\}} \implies {fb_Y} \to {fb_Y1}, {fb_Y2}",
                             highlights=TraceStepHighlights(
                                 active_states=Y,
                                 splitter_block=A_sorted,
@@ -137,13 +138,13 @@ def run_hopcroft(dfa_input: DFAModel) -> Tuple[List[TraceStep], DFAModel, Dict[s
                         "Every group in the current partition is either completely inside this set or completely outside it, "
                         "so no group needs to be split."
                     )
-                    notation_str = rf"\delta^{{-1}}({fb_A}, '{c}') = \{{{x_str}\}} \quad (\text{{consistent with partition}})"
+                    notation_str = rf"\delta^{{-1}}({fb_A}, '{c_tex}') = \{{{x_str}\}} \quad (\text{{consistent with partition}})"
                 else:
                     desc = (
                         f"No states transition into splitter {fb_A} on input '{c}'. "
                         "The predecessor set is empty, so no group splits."
                     )
-                    notation_str = rf"\delta^{{-1}}({fb_A}, '{c}') = \emptyset \quad (\text{{no states}})"
+                    notation_str = rf"\delta^{{-1}}({fb_A}, '{c_tex}') = \emptyset \quad (\text{{no states}})"
 
                 raw_steps.append(
                     TraceStep(

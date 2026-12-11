@@ -3,7 +3,7 @@ Tab 5: Interactive DFA String Testing Module.
 """
 
 import streamlit as st
-from core.dfa import DFA
+from core.dfa import DFA, tokenize_input
 from algorithms.minimizer import run_minimization
 from core.simulator import simulate_both, batch_simulate
 
@@ -28,11 +28,15 @@ def render_testing_tab():
 
     # --- 1. SINGLE STRING SIMULATION ---
     with tab_single:
+        alpha_sorted = sorted(list(dfa.alphabet))
+        joiner = " " if any(len(s) > 1 for s in alpha_sorted) else ""
+        default_single = joiner.join(alpha_sorted[:2] + alpha_sorted[:1]) if alpha_sorted else ""
+
         col_in1, col_in2 = st.columns([3, 1])
         with col_in1:
             test_str = st.text_input(
                 "Input String (leave blank or type ε for empty string):",
-                value="010",
+                value=default_single,
                 key="input_test_single_str"
             )
         with col_in2:
@@ -41,10 +45,10 @@ def render_testing_tab():
 
         clean_input = "" if test_str.strip() in ["", "ε"] else test_str.strip()
 
-        # Validate characters
-        invalid_chars = [ch for ch in clean_input if ch not in dfa.alphabet]
-        if invalid_chars:
-            st.error(f"Invalid character(s) '{', '.join(invalid_chars)}' not in alphabet {sorted(list(dfa.alphabet))}.")
+        # Validate & tokenize characters/symbols
+        _, token_err = tokenize_input(clean_input, dfa.alphabet)
+        if token_err:
+            st.error(token_err)
         else:
             sim = simulate_both(dfa, minimal_dfa, clean_input)
 
@@ -82,7 +86,11 @@ def render_testing_tab():
     # --- 2. BATCH TEST SUITE ---
     with tab_batch:
         st.markdown("Enter multiple strings to execute in batch (one per line, use ε or leave blank for empty string):")
-        default_batch = "ε\n0\n1\n00\n01\n10\n11\n010\n110\n1001"
+        alpha_sorted = sorted(list(dfa.alphabet))
+        joiner = " " if any(len(s) > 1 for s in alpha_sorted) else ""
+        s0 = alpha_sorted[0] if alpha_sorted else "0"
+        s1 = alpha_sorted[1] if len(alpha_sorted) > 1 else s0
+        default_batch = "\n".join(["ε"] + alpha_sorted[:4] + [f"{s0}{joiner}{s0}", f"{s0}{joiner}{s1}", f"{s1}{joiner}{s0}"])
         batch_text = st.text_area("Test Strings:", value=default_batch, height=140)
 
         if st.button("Run Batch Tests"):

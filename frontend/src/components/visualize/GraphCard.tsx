@@ -395,6 +395,8 @@ export const GraphCard: React.FC<GraphCardProps> = ({
               marker = 'url(#arrowhead-highlight)';
             }
 
+            const pillWidth = Math.max(28, edge.label.length * 8 + 12);
+
             if (isSelfLoop) {
               const loopX = fromPos.x;
               const loopY = fromPos.y - NODE_RADIUS - 6;
@@ -414,9 +416,9 @@ export const GraphCard: React.FC<GraphCardProps> = ({
                     className={isAnimatedDash ? 'animate-pulse' : undefined}
                   />
                   <rect
-                    x={loopX - 14}
+                    x={loopX - pillWidth / 2}
                     y={loopY - 22}
-                    width={28}
+                    width={pillWidth}
                     height={18}
                     rx={5}
                     fill="#FFFFFF"
@@ -475,9 +477,9 @@ export const GraphCard: React.FC<GraphCardProps> = ({
                   className={isAnimatedDash ? 'animate-pulse' : undefined}
                 />
                 <rect
-                  x={mx - (edge.label.length > 2 ? 18 : 13)}
+                  x={mx - pillWidth / 2}
                   y={my - 11}
-                  width={edge.label.length > 2 ? 36 : 26}
+                  width={pillWidth}
                   height={20}
                   rx={5}
                   fill="#FFFFFF"
@@ -592,11 +594,11 @@ export const GraphCard: React.FC<GraphCardProps> = ({
 
         {/* Selected State Inspection Pill */}
         {selectedState && (
-          <div className="absolute top-4 left-6 bg-white/95 backdrop-blur-sm border border-blue-200 shadow-md rounded-xl px-4 py-2 text-xs font-medium text-slate-700 flex items-center gap-3">
+          <div className="absolute top-4 left-6 max-w-[calc(100%-3rem)] bg-white/95 backdrop-blur-sm border border-blue-200 shadow-md rounded-xl px-4 py-2 text-xs font-medium text-slate-700 flex flex-wrap items-center gap-3">
             <span>
               Inspecting state <strong className="font-mono text-blue-700 text-sm font-bold">{selectedState}</strong>:
             </span>
-            <div className="flex items-center gap-2 font-mono">
+            <div className="flex flex-wrap items-center gap-2 font-mono">
               {currentDfa.alphabet.map((sym) => (
                 <span key={sym} className="px-2 py-0.5 bg-blue-50 border border-blue-200 rounded text-blue-800">
                   {sym} → {currentDfa.transitions[selectedState]?.[sym] || 'None'}

@@ -99,13 +99,20 @@ def render_dfa_designer_tab():
 
         col_sym1, col_sym2 = st.columns([3, 1])
         with col_sym1:
-            new_sym = st.text_input("Add Input Symbol", placeholder="e.g. 0 or a", key="input_new_sym")
+            new_sym = st.text_input("Add Input Symbol", placeholder="e.g. a, 0, $, +, #, id", key="input_new_sym")
         with col_sym2:
             st.markdown("<div style='margin-top: 1.7rem;'></div>", unsafe_allow_html=True)
             if st.button("Add Symbol"):
                 if new_sym.strip():
                     dfa.add_symbol(new_sym.strip())
                     st.rerun()
+
+        with st.expander("Bulk Add Symbols (comma-separated)"):
+            bulk_syms = st.text_input("Symbols", placeholder="e.g. a, b, 0, 1, +, *, $, #", key="input_bulk_syms")
+            if st.button("Add All Symbols"):
+                for tok in [t.strip() for t in bulk_syms.split(",") if t.strip()]:
+                    dfa.add_symbol(tok)
+                st.rerun()
 
         if alphabet_list:
             with st.expander("Remove Alphabet Symbol"):
@@ -139,29 +146,31 @@ def render_dfa_designer_tab():
         st.markdown("---")
         st.markdown("#### 3. Transitions (Table Editor)")
 
-        # Tabular transition editor
+        # Tabular transition editor (chunked rows so any number of symbols remains legible)
         if state_list and alphabet_list:
             st.markdown("Specify $\\delta(q, \\sigma)$ for each state and symbol:")
+            chunk_size = 5
             for s in state_list:
-                cols = st.columns([1] + [2 for _ in alphabet_list])
-                cols[0].markdown(f"**{s}**")
-                for idx, sym in enumerate(alphabet_list):
-                    current_dest = dfa.get_transition(s, sym) or ""
-                    options = [""] + state_list
-                    default_idx = options.index(current_dest) if current_dest in options else 0
-                    chosen_dest = cols[idx + 1].selectbox(
-                        f"on '{sym}'",
-                        options,
-                        index=default_idx,
-                        key=f"trans_{s}_{sym}",
-                        label_visibility="collapsed"
-                    )
-                    if chosen_dest != current_dest:
-                        if chosen_dest:
-                            dfa.transitions[(s, sym)] = chosen_dest
-                        else:
-                            dfa.transitions.pop((s, sym), None)
-                        st.rerun()
+                st.markdown(f"**State {s}**")
+                for start_idx in range(0, len(alphabet_list), chunk_size):
+                    sym_chunk = alphabet_list[start_idx:start_idx + chunk_size]
+                    cols = st.columns(len(sym_chunk))
+                    for idx, sym in enumerate(sym_chunk):
+                        current_dest = dfa.get_transition(s, sym) or ""
+                        options = [""] + state_list
+                        default_idx = options.index(current_dest) if current_dest in options else 0
+                        chosen_dest = cols[idx].selectbox(
+                            f"on '{sym}'",
+                            options,
+                            index=default_idx,
+                            key=f"trans_{s}_{sym}"
+                        )
+                        if chosen_dest != current_dest:
+                            if chosen_dest:
+                                dfa.transitions[(s, sym)] = chosen_dest
+                            else:
+                                dfa.transitions.pop((s, sym), None)
+                            st.rerun()
         else:
             st.info("Add states and alphabet symbols to configure transitions.")
 

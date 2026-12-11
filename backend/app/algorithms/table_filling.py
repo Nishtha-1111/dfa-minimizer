@@ -1,6 +1,6 @@
 from typing import List, Dict, Set, Tuple, Optional
 from ..models import DFAModel, TraceStep, TraceStepHighlights
-from .unreachable import format_block, remove_unreachable_states
+from .unreachable import format_block, remove_unreachable_states, escape_latex_symbol
 
 
 def pair_key(p: str, q: str) -> Tuple[str, str]:
@@ -102,6 +102,7 @@ def run_table_filling(dfa_input: DFAModel) -> Tuple[List[TraceStep], DFAModel, D
 
                         current_marked = [list(k) for k in marked_map.keys()]
 
+                        sym_tex = escape_latex_symbol(sym)
                         raw_steps.append(
                             TraceStep(
                                 step_id=len(raw_steps) + 1,
@@ -109,7 +110,7 @@ def run_table_filling(dfa_input: DFAModel) -> Tuple[List[TraceStep], DFAModel, D
                                 phase="refinement",
                                 title=f"Round {round_num}: Mark pair ({p}, {q}) on input '{sym}'",
                                 description=reason,
-                                notation=rf"\delta(({p}, {q}), '{sym}') = ({p_next}, {q_next}) \in \text{{Marked}} \implies ({p}, {q}) \in \text{{Marked}}",
+                                notation=rf"\delta(({p}, {q}), '{sym_tex}') = ({p_next}, {q_next}) \in \text{{Marked}} \implies ({p}, {q}) \in \text{{Marked}}",
                                 highlights=TraceStepHighlights(
                                     active_states=[p, q, p_next, q_next],
                                     active_pair=[p, q],

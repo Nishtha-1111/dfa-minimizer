@@ -14,6 +14,11 @@ def validate_dfa_model(dfa: DFAModel) -> ValidationResponse:
 
     if not dfa.alphabet:
         errors.append("Alphabet cannot be empty.")
+    else:
+        if any(sym == "" for sym in dfa.alphabet):
+            errors.append("Alphabet symbols cannot be empty.")
+        if len(set(dfa.alphabet)) != len(dfa.alphabet):
+            errors.append("Alphabet contains duplicate symbols.")
 
     if dfa.start_state not in state_set:
         errors.append(f"Start state '{dfa.start_state}' is not in the states list.")

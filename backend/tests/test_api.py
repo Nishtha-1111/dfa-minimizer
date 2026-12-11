@@ -177,4 +177,87 @@ def test_simulate_endpoint():
         input_string="0120"
     ))
     assert res_invalid.is_valid_alphabet is False
-    assert "Invalid character" in res_invalid.alphabet_error
+    assert "Invalid symbol" in res_invalid.alphabet_error
+
+
+def test_arbitrary_symbols_and_large_alphabet():
+    # 10 mixed symbols: letters, digits, and special characters (including LaTeX-sensitive symbols)
+    alphabet = ["a", "Z", "0", "9", "$", "#", "+", "*", "_", ","]
+    transitions = {
+        "q0": {sym: ("q2" if sym in ["$", "#"] else ("q3" if sym == "+" else "q1")) for sym in alphabet},
+        "q1": {sym: ("q2" if sym in ["$", "#"] else ("q3" if sym == "+" else "q0")) for sym in alphabet},
+        "q2": {sym: "q2" for sym in alphabet},
+        # q3 is reachable via '+' and transitions to q0 on $/# so it is distinguished from q0/q1 on $ or #
+        "q3": {sym: ("q0" if sym in ["$", "#"] else "q1") for sym in alphabet},
+    }
+    dfa = DFAModel(
+        states=["q0", "q1", "q2", "q3"],
+        alphabet=alphabet,
+        start_state="q0",
+        accept_states=["q2"],
+        transitions=transitions,
+    )
+
+    val = validate_endpoint(ValidationRequest(dfa=dfa))
+    assert val.is_valid is True
+    assert val.is_complete is True
+
+    # q0 and q1 are equivalent; q2 and q3 are distinct -> minimal DFA has 3 states
+    res_tf = minimize_endpoint(MinimizeRequest(dfa=dfa, algorithm="table_filling"))
+    res_m = minimize_endpoint(MinimizeRequest(dfa=dfa, algorithm="moore"))
+    assert len(res_tf.minimal_dfa.states) == 3
+    assert len(res_m.minimal_dfa.states) == 3
+    assert res_tf.state_mapping["q0"] == res_tf.state_mapping["q1"]
+    assert res_tf.state_mapping["q0"] != res_tf.state_mapping["q3"]
+
+    # Ensure LaTeX special chars in notation were escaped (e.g. \# or \$)
+    notations = [step.notation or "" for step in res_tf.trace]
+    assert any(r"\#" in n or r"\$" in n for n in notations)
+
+    # Simulate mixed letters, digits, and special symbols
+    sim = simulate_endpoint(SimulateRequest(
+        original_dfa=dfa,
+        minimal_dfa=res_tf.minimal_dfa,
+        input_string="aZ09+*,_$"
+    ))
+    assert sim.is_valid_alphabet is True
+    assert sim.tokens == ["a", "Z", "0", "9", "+", "*", ",", "_", "$"]
+    assert sim.original_result.accepted is True
+    assert sim.minimized_result.accepted is True
+    assert sim.agreement is True
+
+
+def test_multi_char_symbols_simulation():
+    dfa = DFAModel(
+        states=["s0", "s1", "s2"],
+        alphabet=["id", "+", "num"],
+        start_state="s0",
+        accept_states=["s2"],
+        transitions={
+            "s0": {"id": "s1", "+": "s0", "num": "s1"},
+            "s1": {"id": "s1", "+": "s2", "num": "s1"},
+            "s2": {"id": "s2", "+": "s2", "num": "s2"},
+        },
+    )
+    res_m = minimize_endpoint(MinimizeRequest(dfa=dfa, algorithm="moore"))
+    assert len(res_m.minimal_dfa.states) == 3
+
+    sim_concat = simulate_endpoint(SimulateRequest(
+        original_dfa=dfa,
+        minimal_dfa=res_m.minimal_dfa,
+        input_string="id+num"
+    ))
+    assert sim_concat.is_valid_alphabet is True
+    assert sim_concat.tokens == ["id", "+", "num"]
+    assert sim_concat.original_result.accepted is True
+    assert sim_concat.agreement is True
+
+    sim_spaced = simulate_endpoint(SimulateRequest(
+        original_dfa=dfa,
+        minimal_dfa=res_m.minimal_dfa,
+        input_string="id + num"
+    ))
+    assert sim_spaced.is_valid_alphabet is True
+    assert sim_spaced.tokens == ["id", "+", "num"]
+    assert sim_spaced.original_result.accepted is True
+    assert sim_spaced.agreement is True

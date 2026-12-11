@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DFADefinition, ValidationResponse } from '../../types/dfa';
 import { PRESET_DFAS } from '../../presets/sampleDfas';
-import { Plus, Trash2, CheckCircle2, AlertTriangle, Wand2, Edit2, RotateCcw, Sparkles } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, AlertTriangle, Wand2, Edit2, RotateCcw, Sparkles, X } from 'lucide-react';
 
 interface InputTabProps {
   dfa: DFADefinition;
@@ -21,10 +21,15 @@ export const InputTab: React.FC<InputTabProps> = ({
   isMinimizing,
 }) => {
   const [newState, setNewState] = useState('');
+  const [newSymbol, setNewSymbol] = useState('');
   const [alphabetInput, setAlphabetInput] = useState(dfa.alphabet.join(', '));
   const [editingNames, setEditingNames] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAlphabetInput(dfa.alphabet.join(', '));
+  }, [dfa.alphabet]);
 
   // Missing transitions check
   const missingTransitions = validation?.missing_transitions || [];
@@ -237,14 +242,8 @@ export const InputTab: React.FC<InputTabProps> = ({
     setTimeout(() => setSuccessMsg(null), 2500);
   };
 
-  // ALPHABET EDIT
-  const handleAlphabetBlur = () => {
-    const rawTokens = alphabetInput
-      .split(',')
-      .map((t) => t.trim())
-      .filter((t) => t.length > 0);
-
-    const newAlpha = Array.from(new Set(rawTokens));
+  // ALPHABET EDITING (supports any number and any type of symbol)
+  const applyAlphabetUpdate = (newAlpha: string[], message?: string) => {
     if (newAlpha.length === 0) {
       setErrorMsg('Alphabet must contain at least one symbol.');
       setAlphabetInput(dfa.alphabet.join(', '));
@@ -266,8 +265,44 @@ export const InputTab: React.FC<InputTabProps> = ({
       transitions,
     });
     setAlphabetInput(newAlpha.join(', '));
-    setSuccessMsg(`Alphabet updated to: ${newAlpha.join(', ')}`);
+    setSuccessMsg(message || `Alphabet updated (${newAlpha.length} symbol${newAlpha.length === 1 ? '' : 's'}).`);
     setTimeout(() => setSuccessMsg(null), 2500);
+  };
+
+  const handleAddSymbol = () => {
+    const sym = newSymbol.trim();
+    if (!sym) {
+      setErrorMsg('Enter a symbol (letter, digit, operator, or special character).');
+      return;
+    }
+    if (dfa.alphabet.includes(sym)) {
+      setErrorMsg(`Symbol "${sym}" is already in the alphabet.`);
+      return;
+    }
+    setNewSymbol('');
+    applyAlphabetUpdate([...dfa.alphabet, sym], `Added symbol "${sym}" to alphabet.`);
+  };
+
+  const handleRemoveSymbol = (symToRemove: string) => {
+    if (dfa.alphabet.length <= 1) {
+      setErrorMsg('Alphabet must contain at least one symbol.');
+      return;
+    }
+    const newAlpha = dfa.alphabet.filter((s) => s !== symToRemove);
+    applyAlphabetUpdate(newAlpha, `Removed symbol "${symToRemove}" from alphabet.`);
+  };
+
+  const handleAlphabetCommit = () => {
+    if (alphabetInput === dfa.alphabet.join(', ')) {
+      return;
+    }
+    const rawTokens = alphabetInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0);
+
+    const newAlpha = Array.from(new Set(rawTokens));
+    applyAlphabetUpdate(newAlpha, `Alphabet updated to: ${newAlpha.join(', ')}`);
   };
 
   return (
@@ -313,15 +348,15 @@ export const InputTab: React.FC<InputTabProps> = ({
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-xs">
               <tr>
-                <th className="px-4 py-3.5">State (Click to Rename)</th>
-                <th className="px-4 py-3.5 text-center">Start</th>
-                <th className="px-4 py-3.5 text-center">Accepting</th>
+                <th className="px-4 py-3.5 sticky left-0 bg-slate-50 z-10 whitespace-nowrap">State (Click to Rename)</th>
+                <th className="px-4 py-3.5 text-center whitespace-nowrap">Start</th>
+                <th className="px-4 py-3.5 text-center whitespace-nowrap">Accepting</th>
                 {dfa.alphabet.map((sym) => (
-                  <th key={sym} className="px-4 py-3.5 text-center">
-                    Input '{sym}'
+                  <th key={sym} className="px-4 py-3.5 text-center whitespace-nowrap min-w-[104px] normal-case">
+                    Input <span className="font-mono text-slate-800">'{sym}'</span>
                   </th>
                 ))}
-                <th className="px-4 py-3.5 text-center">Delete</th>
+                <th className="px-4 py-3.5 text-center whitespace-nowrap">Delete</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -331,9 +366,9 @@ export const InputTab: React.FC<InputTabProps> = ({
                 const currentNameValue = editingNames[s] !== undefined ? editingNames[s] : s;
 
                 return (
-                  <tr key={s} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={s} className="group hover:bg-slate-50/70 transition-colors">
                     {/* Editable State Name Cell */}
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 sticky left-0 bg-white group-hover:bg-slate-50 z-10">
                       <div className="flex items-center gap-2">
                         <input
                           type="text"
@@ -482,18 +517,79 @@ export const InputTab: React.FC<InputTabProps> = ({
             </div>
 
             {/* Editable Alphabet */}
-            <div className="py-1.5 border-b border-slate-100">
-              <div className="flex justify-between items-center mb-1.5">
+            <div className="py-2 border-b border-slate-100 space-y-2.5">
+              <div className="flex justify-between items-center">
                 <span className="text-slate-500">Alphabet (Σ):</span>
-                <span className="text-xs text-slate-400 font-sans">comma-separated</span>
+                <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                  {dfa.alphabet.length} symbol{dfa.alphabet.length === 1 ? '' : 's'}
+                </span>
               </div>
-              <input
-                type="text"
-                value={alphabetInput}
-                onChange={(e) => setAlphabetInput(e.target.value)}
-                onBlur={handleAlphabetBlur}
-                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg font-mono font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs"
-              />
+
+              {/* Active Symbol Chips */}
+              <div className="flex flex-wrap gap-1.5">
+                {dfa.alphabet.map((sym) => (
+                  <span
+                    key={sym}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg font-mono text-xs font-bold text-slate-800"
+                  >
+                    <span>{sym}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSymbol(sym)}
+                      disabled={dfa.alphabet.length <= 1}
+                      className="text-slate-400 hover:text-rose-600 disabled:opacity-25 transition-colors"
+                      title={`Remove symbol '${sym}'`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+
+              {/* Add Any Symbol (letters, digits, punctuation/operators, or multi-char) */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newSymbol}
+                  onChange={(e) => setNewSymbol(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddSymbol();
+                    }
+                  }}
+                  placeholder="Add symbol (e.g. a, 9, $, +, #, id)"
+                  className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg font-mono font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddSymbol}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+
+              {/* Bulk Comma-Separated Editor */}
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <span className="text-[11px] text-slate-400">Quick bulk edit (comma-separated, press Enter)</span>
+                </div>
+                <input
+                  type="text"
+                  value={alphabetInput}
+                  onChange={(e) => setAlphabetInput(e.target.value)}
+                  onBlur={handleAlphabetCommit}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAlphabetCommit();
+                    }
+                  }}
+                  className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg font-mono font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs"
+                />
+              </div>
             </div>
 
             <div className="flex justify-between py-1.5 border-b border-slate-100">

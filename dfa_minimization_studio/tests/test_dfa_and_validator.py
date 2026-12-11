@@ -48,3 +48,26 @@ def test_remove_unreachable_states():
 
     assert removed == {"q4", "q5"}
     assert pruned.states == {"q0", "q1", "q2", "q3"}
+
+
+def test_arbitrary_symbols_and_tokenization():
+    alphabet = {"a", "9", "$", "#", "+", "id"}
+    dfa = DFA(
+        states={"q0", "q1"},
+        alphabet=alphabet,
+        initial_state="q0",
+        final_states={"q1"},
+        transitions={
+            ("q0", sym): ("q1" if sym in {"$", "id"} else "q0")
+            for sym in alphabet
+        } | {
+            ("q1", sym): "q1" for sym in alphabet
+        }
+    )
+    res = validate_dfa(dfa)
+    assert res.is_valid
+    assert res.is_complete
+    assert dfa.accepts("a9+#$") is True
+    assert dfa.accepts("id + a") is True
+    assert dfa.accepts("a9+#") is False
+    assert dfa.accepts("invalid!") is False

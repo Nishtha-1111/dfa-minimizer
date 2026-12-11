@@ -61,6 +61,7 @@ export interface ExecutionResult {
 
 export interface SimulateResponse {
   input_string: string;
+  tokens?: string[];
   is_valid_alphabet: boolean;
   alphabet_error?: string | null;
   original_result: ExecutionResult;

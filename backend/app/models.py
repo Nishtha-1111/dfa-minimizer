@@ -75,6 +75,7 @@ class ExecutionResult(BaseModel):
 
 class SimulateResponse(BaseModel):
     input_string: str
+    tokens: List[str] = Field(default_factory=list)
     is_valid_alphabet: bool
     alphabet_error: Optional[str] = None
     original_result: ExecutionResult

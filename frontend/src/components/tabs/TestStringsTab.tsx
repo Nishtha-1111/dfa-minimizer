@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { DFADefinition, SimulateResponse } from '../../types/dfa';
 import { simulateDfa } from '../../services/api';
 import { Play, CheckCircle2, XCircle, AlertCircle, ChevronRight, RotateCcw } from 'lucide-react';
@@ -9,12 +9,58 @@ interface TestStringsTabProps {
   hasMinimizedResult: boolean;
 }
 
+function buildAlphabetSamples(alphabet: string[]): {
+  chips: string[];
+  defaultSingle: string;
+  defaultBatch: string;
+  hasMultiChar: boolean;
+} {
+  const syms = alphabet.length > 0 ? alphabet : ['0', '1'];
+  const hasMultiChar = syms.some((s) => s.length > 1);
+  const joiner = hasMultiChar ? ' ' : '';
+
+  const s0 = syms[0];
+  const s1 = syms[1] ?? syms[0];
+  const s2 = syms[2] ?? s0;
+
+  const candidateChips = [
+    '',
+    ...syms.slice(0, 4),
+    [s0, s1].join(joiner),
+    [s0, s1, s0, s1].join(joiner),
+    [s1, s2, s0].join(joiner),
+  ];
+  const chips = Array.from(new Set(candidateChips));
+
+  const defaultSingle = [s0, s1, s0, s1].join(joiner);
+  const batchLines = Array.from(
+    new Set([
+      ...syms.slice(0, 4),
+      [s0, s0].join(joiner),
+      [s0, s1].join(joiner),
+      [s1, s0].join(joiner),
+      [s0, s1, s2].join(joiner),
+      [s0, s1, s0, s1].join(joiner),
+    ])
+  );
+
+  return {
+    chips,
+    defaultSingle,
+    defaultBatch: `${batchLines.join('\n')}\n`,
+    hasMultiChar,
+  };
+}
+
 export const TestStringsTab: React.FC<TestStringsTabProps> = ({
   originalDfa,
   minimizedDfa,
   hasMinimizedResult,
 }) => {
-  const [singleInput, setSingleInput] = useState('0101');
+  const alphabetKey = originalDfa.alphabet.join('\u0000');
+  const samples = useMemo(() => buildAlphabetSamples(originalDfa.alphabet), [alphabetKey]);
+
+  const [singleInput, setSingleInput] = useState(samples.defaultSingle);
   const [singleResult, setSingleResult] = useState<SimulateResponse | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
 
@@ -23,11 +69,20 @@ export const TestStringsTab: React.FC<TestStringsTabProps> = ({
   const [isStepping, setIsStepping] = useState<boolean>(false);
 
   // Batch testing
-  const [batchInputText, setBatchInputText] = useState("0\n1\n00\n01\n10\n11\n0101\n1010\n");
+  const [batchInputText, setBatchInputText] = useState(samples.defaultBatch);
   const [batchResults, setBatchResults] = useState<SimulateResponse[]>([]);
   const [isBatchRunning, setIsBatchRunning] = useState(false);
 
-  const sampleChips = ['', '0', '1', '01', '0101', '1010', '0011'];
+  useEffect(() => {
+    setSingleInput(samples.defaultSingle);
+    setBatchInputText(samples.defaultBatch);
+    setSingleResult(null);
+    setBatchResults([]);
+    setStepIdx(0);
+    setIsStepping(false);
+  }, [alphabetKey]);
+
+  const sampleChips = samples.chips;
 
   // Run single string
   const handleRunSingle = async (inputStr: string = singleInput) => {
@@ -80,6 +135,10 @@ export const TestStringsTab: React.FC<TestStringsTabProps> = ({
 
   const origPath = singleResult?.original_result.path || [];
   const minPath = singleResult?.minimized_result?.path || [];
+  const displayTokens =
+    singleResult?.tokens && singleResult.tokens.length > 0
+      ? singleResult.tokens
+      : singleInput.split('');
 
   return (
     <div className="space-y-6">
@@ -112,7 +171,11 @@ export const TestStringsTab: React.FC<TestStringsTabProps> = ({
             value={singleInput}
             onChange={(e) => setSingleInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleRunSingle()}
-            placeholder="Enter string (leave blank for ε)"
+            placeholder={
+              samples.hasMultiChar
+                ? 'Enter symbols (e.g. space-separated or concatenated; blank for ε)'
+                : 'Enter string (leave blank for ε)'
+            }
             className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-mono font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
           />
           <button
@@ -137,15 +200,15 @@ export const TestStringsTab: React.FC<TestStringsTabProps> = ({
         {singleResult && singleResult.is_valid_alphabet && (
           <div className="space-y-4 mt-6">
             {/* Step-by-Step String Tape Runner */}
-            {singleInput.length > 0 && (
+            {displayTokens.length > 0 && (
               <div className="p-4 bg-blue-50/60 border border-blue-200 rounded-xl flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-bold text-blue-900 uppercase tracking-wider">String Tape:</span>
-                  <div className="flex items-center gap-1 font-mono text-base">
-                    {singleInput.split('').map((char, i) => (
+                  <div className="flex flex-wrap items-center gap-1 font-mono text-base">
+                    {displayTokens.map((sym, i) => (
                       <span
                         key={i}
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold border transition-all ${
+                        className={`min-w-8 px-2 h-8 rounded-lg flex items-center justify-center font-bold border transition-all ${
                           isStepping && i === stepIdx - 1
                             ? 'bg-blue-600 text-white border-blue-700 shadow-sm scale-110'
                             : i < stepIdx
@@ -153,7 +216,7 @@ export const TestStringsTab: React.FC<TestStringsTabProps> = ({
                             : 'bg-white text-slate-700 border-slate-200'
                         }`}
                       >
-                        {char}
+                        {sym}
                       </span>
                     ))}
                   </div>
@@ -218,7 +281,7 @@ export const TestStringsTab: React.FC<TestStringsTabProps> = ({
                         </span>
                         {idx < origPath.length - 1 && (
                           <span className="text-slate-400 font-sans text-xs">
-                            —({singleInput[idx]})→
+                            —({displayTokens[idx] ?? ''})→
                           </span>
                         )}
                       </React.Fragment>
@@ -263,7 +326,7 @@ export const TestStringsTab: React.FC<TestStringsTabProps> = ({
                           </span>
                           {idx < minPath.length - 1 && (
                             <span className="text-slate-400 font-sans text-xs">
-                              —({singleInput[idx]})→
+                              —({displayTokens[idx] ?? ''})→
                             </span>
                           )}
                         </React.Fragment>

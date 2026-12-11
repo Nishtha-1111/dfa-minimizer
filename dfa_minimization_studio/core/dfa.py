@@ -4,7 +4,49 @@ Formal definition M = (Q, Σ, δ, q0, F)
 """
 
 from dataclasses import dataclass, field
-from typing import Set, Dict, List, Tuple, Optional
+from typing import Set, Dict, List, Tuple, Optional, Iterable
+
+
+def tokenize_input(input_str: str, alphabet: Iterable[str]) -> Tuple[List[str], Optional[str]]:
+    """
+    Tokenizes input_str into symbols from alphabet.
+    Supports single-character symbols (letters, digits, punctuation/operators)
+    as well as multi-character symbols (concatenated or whitespace-separated).
+    """
+    if input_str == "":
+        return [], None
+
+    alphabet_set = {sym for sym in alphabet if sym != ""}
+    if not alphabet_set:
+        return [], "Alphabet is empty."
+
+    if all(len(sym) == 1 for sym in alphabet_set):
+        tokens = list(input_str)
+        invalid = [c for c in tokens if c not in alphabet_set]
+        if invalid:
+            return [], f"Invalid symbol(s) '{', '.join(sorted(set(invalid)))}' not in alphabet {sorted(list(alphabet_set))}."
+        return tokens, None
+
+    if " " not in alphabet_set and any(ch.isspace() for ch in input_str):
+        parts = input_str.split()
+        if parts and all(part in alphabet_set for part in parts):
+            return parts, None
+
+    ordered_syms = sorted(alphabet_set, key=lambda s: (-len(s), s))
+    n = len(input_str)
+    memo: Dict[int, Optional[List[str]]] = {n: []}
+    for i in range(n - 1, -1, -1):
+        best: Optional[List[str]] = None
+        for sym in ordered_syms:
+            if input_str.startswith(sym, i) and (i + len(sym)) in memo and memo[i + len(sym)] is not None:
+                best = [sym] + memo[i + len(sym)]  # type: ignore[operator]
+                break
+        memo[i] = best
+
+    if memo[0] is not None:
+        return memo[0], None
+
+    return [], f"Input '{input_str}' contains invalid symbol(s) not in alphabet {sorted(list(alphabet_set))}."
 
 
 @dataclass
@@ -49,10 +91,11 @@ class DFA:
         curr = self.initial_state
         if not curr:
             return False
-        for char in input_str:
-            if char not in self.alphabet:
-                return False
-            dest = self.get_transition(curr, char)
+        tokens, err = tokenize_input(input_str, self.alphabet)
+        if err:
+            return False
+        for sym in tokens:
+            dest = self.get_transition(curr, sym)
             if not dest:
                 return False
             curr = dest

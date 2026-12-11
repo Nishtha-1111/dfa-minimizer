@@ -13,6 +13,10 @@ from typing import Dict, List, Set, Optional, Tuple
 from core.dfa import DFA
 
 
+def _escape_dot(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
 def generate_dfa_dot(
     dfa: DFA,
     highlighted_states: Optional[Set[str]] = None,
@@ -39,9 +43,10 @@ def generate_dfa_dot(
 
     # Start arrow into initial state
     if dfa.initial_state and dfa.initial_state in dfa.states:
+        init_esc = _escape_dot(dfa.initial_state)
         dot_lines.append('  __start [shape=none, label="", width=0, height=0];')
         dot_lines.append(
-            f'  __start -> "{dfa.initial_state}" '
+            f'  __start -> "{init_esc}" '
             f'[label="", color="#2563EB", penwidth=2.5, arrowsize=0.9];'
         )
 
@@ -68,8 +73,9 @@ def generate_dfa_dot(
             font_color = "#1E40AF"
             pen_width = "2.0"
 
+        s_esc = _escape_dot(s)
         dot_lines.append(
-            f'  "{s}" [shape={shape}, fillcolor="{fill}", color="{stroke}", fontcolor="{font_color}", penwidth={pen_width}, width=0.55, fixedsize=true];'
+            f'  "{s_esc}" [shape={shape}, fillcolor="{fill}", color="{stroke}", fontcolor="{font_color}", penwidth={pen_width}, width=0.55, fixedsize=true];'
         )
 
     # Group transitions by (u, v) so multiple inputs show as "0,1"
@@ -81,11 +87,13 @@ def generate_dfa_dot(
         grouped_transitions[key].append(sym)
 
     for (src, tgt), syms in grouped_transitions.items():
-        label = ",".join(sorted(syms))
+        label = _escape_dot(",".join(sorted(syms)))
+        src_esc = _escape_dot(src)
+        tgt_esc = _escape_dot(tgt)
         edge_color = "#64748B"
         edge_width = "1.8"
         dot_lines.append(
-            f'  "{src}" -> "{tgt}" [label=" {label} ", color="{edge_color}", penwidth={edge_width}];'
+            f'  "{src_esc}" -> "{tgt_esc}" [label=" {label} ", color="{edge_color}", penwidth={edge_width}];'
         )
 
     dot_lines.append('}')

@@ -3,7 +3,7 @@ String Execution Simulator for DFA acceptance testing.
 """
 
 from typing import List, Tuple, Dict, Any
-from core.dfa import DFA
+from core.dfa import DFA, tokenize_input
 
 
 def simulate_string(dfa: DFA, input_str: str) -> Tuple[bool, List[str], List[str]]:
@@ -14,18 +14,19 @@ def simulate_string(dfa: DFA, input_str: str) -> Tuple[bool, List[str], List[str
     """
     curr = dfa.initial_state
     path = [curr]
-    symbols = []
+    symbols: List[str] = []
 
-    for char in input_str:
-        if char not in dfa.alphabet:
-            # Undefined symbol: rejected
-            return False, path, symbols
-        dest = dfa.get_transition(curr, char)
+    tokens, err = tokenize_input(input_str, dfa.alphabet)
+    if err:
+        return False, path, symbols
+
+    for sym in tokens:
+        dest = dfa.get_transition(curr, sym)
         if not dest:
             return False, path, symbols
         curr = dest
         path.append(curr)
-        symbols.append(char)
+        symbols.append(sym)
 
     accepted = curr in dfa.final_states
     return accepted, path, symbols

@@ -7,6 +7,24 @@ def format_block(block: List[str]) -> str:
     return "{" + ", ".join(sorted(block)) + "}"
 
 
+def escape_latex_symbol(symbol: str) -> str:
+    """Escapes special LaTeX/KaTeX characters inside a symbol so any character renders safely."""
+    replacements = {
+        "\\": r"\textbackslash{}",
+        "{": r"\{",
+        "}": r"\}",
+        "$": r"\$",
+        "#": r"\#",
+        "%": r"\%",
+        "&": r"\&",
+        "_": r"\_",
+        "^": r"\^{}",
+        "~": r"\~{}",
+    }
+    escaped = "".join(replacements.get(ch, ch) for ch in symbol)
+    return rf"\text{{{escaped}}}"
+
+
 def remove_unreachable_states(dfa: DFAModel) -> Tuple[DFAModel, List[str], List[TraceStep]]:
     visited = set()
     queue = deque([dfa.start_state])
